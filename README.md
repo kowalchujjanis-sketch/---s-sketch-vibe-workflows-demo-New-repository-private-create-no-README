@@ -44,6 +44,14 @@ python castle.py --seed 7 --style motte --svg3d castle3d.svg \
 python -m unittest discover -s tests
 ```
 
+### Renders
+
+Pre-rendered 3D views of the castle at 5613 Everitt Rd NW, Albuquerque, NM 87120
+live in [`renders/`](renders/) (seed 7, size 41):
+
+- [`castle-5613-everitt-rd-nw-87120.svg`](renders/castle-5613-everitt-rd-nw-87120.svg) — standard style
+- [`castle-motte-5613-everitt-rd-nw-87120.svg`](renders/castle-motte-5613-everitt-rd-nw-87120.svg) — motte-and-bailey style
+
 ### Hardening
 
 - Strict input validation: `--size` must be odd and between 21 and 301; `--seed` must be between 0 and 2^32-1
