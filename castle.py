@@ -1,0 +1,164 @@
+#!/usr/bin/env python3
+"""Procedural castle layout generator.
+
+Generates deterministic castle layouts from a seed: curtain walls, towers,
+a gate with drawbridge, a moat, a central keep, and courtyard structures.
+
+Usage:
+    python castle.py [--seed SEED] [--size SIZE] [--json FILE] [--out FILE]
+"""
+
+import argparse
+import json
+import random
+import sys
+
+TILES = {
+    "ground": ".",
+    "moat": "~",
+    "wall": "#",
+    "tower": "O",
+    "gate": "=",
+    "drawbridge": "-",
+    "keep": "K",
+    "roof": "^",
+    "path": ":",
+    "well": "o",
+    "tree": "T",
+    "banner": "*",
+}
+
+
+class Castle:
+    def __init__(self, size, seed):
+        if size < 21 or size % 2 == 0:
+            raise ValueError("size must be an odd number >= 21")
+        self.size = size
+        self.seed = seed
+        self.rng = random.Random(seed)
+        self.grid = [[TILES["ground"] for _ in range(size)] for _ in range(size)]
+        self.features = {"towers": [], "keep": None, "gate": None}
+
+    def _put(self, x, y, tile):
+        self.grid[y][x] = tile
+
+    def _rect(self, x0, y0, x1, y1, tile, filled=False):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if filled or y in (y0, y1) or x in (x0, x1):
+                    self._put(x, y, tile)
+
+    def build(self):
+        self._build_moat()
+        self._build_curtain_wall()
+        self._build_towers()
+        self._build_gate()
+        self._build_keep()
+        self._build_courtyard()
+        return self
+
+    def _build_moat(self):
+        m = 1
+        w = self.size - 2
+        self._rect(m, m, w, w, TILES["moat"])
+        self._rect(m + 2, m + 2, w - 2, w - 2, TILES["ground"])
+
+    def _build_curtain_wall(self):
+        c = 4
+        w = self.size - 5
+        self._rect(c, c, w, w, TILES["wall"])
+        self._rect(c + 1, c + 1, w - 1, w - 1, TILES["ground"])
+
+    def _build_towers(self):
+        c = 3
+        w = self.size - 4
+        step = max(6, (w - c) // 3)
+        self.features["towers"] = []
+        for x in range(c, w + 1, step):
+            for y in (c, w):
+                self._rect(x, y, x + 1, y + 1, TILES["tower"], filled=True)
+                self.features["towers"].append([x, y])
+        for y in range(c + step, w - step + 1, step):
+            for x in (c, w):
+                self._rect(x, y, x + 1, y + 1, TILES["tower"], filled=True)
+                self.features["towers"].append([x, y])
+
+    def _build_gate(self):
+        mid = self.size // 2
+        g = (mid, self.size - 5, self.size - 4)
+        self._put(g[0], g[1], TILES["gate"])
+        self._put(g[0], g[1] - 1, TILES["gate"])
+        for dy in range(3):
+            self._put(g[0], g[2] + dy, TILES["drawbridge"])
+        self.features["gate"] = [g[0], g[1]]
+        for dy in range(self.size - 2, self.size - 1):
+            for dx in (-1, 0, 1):
+                self._put(g[0] + dx, dy, TILES["path"])
+
+    def _build_keep(self):
+        mid = self.size // 2
+        k = 7
+        half = k // 2
+        x0, y0 = mid - half, mid - half
+        x1, y1 = mid + half, mid + half
+        self._rect(x0, y0, x1, y1, TILES["keep"])
+        self._rect(x0 + 1, y0 + 1, x1 - 1, y1 - 1, TILES["roof"])
+        self._put(mid, y0, TILES["banner"])
+        self._put(x0 - 1, y0 - 1, TILES["tower"])
+        self._put(x1 + 1, y0 - 1, TILES["tower"])
+        self._put(x0 - 1, y1 + 1, TILES["tower"])
+        self._put(x1 + 1, y1 + 1, TILES["tower"])
+        self.features["keep"] = [x0, y0, x1, y1]
+
+    def _build_courtyard(self):
+        mid = self.size // 2
+        self._put(mid + self.rng.randint(-2, -1), mid + self.rng.randint(3, 5), TILES["well"])
+        for _ in range(self.rng.randint(3, 6)):
+            x = self.rng.randint(6, self.size - 7)
+            y = self.rng.randint(6, self.size - 7)
+            if self.grid[y][x] == TILES["ground"]:
+                self._put(x, y, TILES["tree"])
+        for x in range(mid - 1, mid + 2):
+            for y in range(self.size // 2 + 4, self.size - 6):
+                if self.grid[y][x] == TILES["ground"]:
+                    self._put(x, y, TILES["path"])
+
+    def render(self):
+        return "\n".join("".join(row) for row in self.grid)
+
+    def to_dict(self):
+        return {
+            "seed": self.seed,
+            "size": self.size,
+            "tiles": {v: k for k, v in TILES.items()},
+            "features": self.features,
+            "map": self.render(),
+        }
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Procedural castle generator")
+    parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--size", type=int, default=41)
+    parser.add_argument("--json", help="write a JSON description to this file")
+    parser.add_argument("--out", help="write the ASCII map to this file")
+    args = parser.parse_args(argv)
+
+    try:
+        castle = Castle(args.size, args.seed).build()
+    except ValueError as exc:
+        parser.error(str(exc))
+
+    rendered = castle.render()
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as fh:
+            fh.write(rendered + "\n")
+    if args.json:
+        with open(args.json, "w", encoding="utf-8") as fh:
+            json.dump(castle.to_dict(), fh, indent=2)
+            fh.write("\n")
+    print(rendered)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
