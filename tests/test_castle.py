@@ -64,6 +64,46 @@ class TestCastle(unittest.TestCase):
             rc = castle.main(["--seed", "1", "--out", "/nonexistent-dir/map.txt"])
         self.assertEqual(rc, 1)
 
+    def test_style_validation(self):
+        with self.assertRaises(ValueError):
+            castle.Castle(31, 1, "fortress")
+
+    def test_styles_differ(self):
+        maps = {
+            style: castle.Castle(41, 5, style).build().render()
+            for style in castle.STYLES
+        }
+        self.assertEqual(len(set(maps.values())), len(castle.STYLES))
+        self.assertNotIn(castle.TILES["moat"], maps["motte"])
+        self.assertIn(castle.TILES["mound"], maps["motte"])
+        self.assertIn(castle.TILES["keep"], maps["standard"])
+
+    def test_svg_export(self):
+        c = castle.Castle(31, 9, "concentric").build()
+        svg = c.to_svg()
+        self.assertTrue(svg.startswith("<svg"))
+        self.assertTrue(svg.endswith("</svg>"))
+        self.assertGreater(svg.count("<rect"), 100)
+        self.assertIn('#4a7fb5', svg)
+
+    def test_svg_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "castle.svg")
+            with redirect_stdout(io.StringIO()):
+                rc = castle.main(["--seed", "2", "--svg", path, "--quiet"])
+            self.assertEqual(rc, 0)
+            with open(path, encoding="utf-8") as fh:
+                content = fh.read()
+            self.assertIn("<svg", content)
+            self.assertIn("</svg>", content)
+
+    def test_quiet_suppresses_stdout(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = castle.main(["--seed", "3", "--size", "25", "--quiet"])
+        self.assertEqual(rc, 0)
+        self.assertEqual(buf.getvalue(), "")
+
     def test_structure(self):
         c = castle.Castle(31, 7).build()
         self.assertTrue(c.features["towers"])

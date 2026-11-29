@@ -8,18 +8,30 @@ a gate with drawbridge, a central keep, and courtyard details.
 ### Usage
 
 ```bash
-python castle.py [--seed SEED] [--size SIZE] [--json FILE] [--out FILE]
+python castle.py [--seed SEED] [--size SIZE] [--style STYLE]
+                 [--json FILE] [--out FILE] [--svg FILE] [--quiet] [--force]
 ```
 
 - `--seed` — integer seed (default: 42); the same seed always produces the same castle
-- `--size` — odd grid size, at least 21 (default: 41)
+- `--size` — odd grid size, 21–301 (default: 41)
+- `--style` — `standard`, `concentric`, or `motte` (default: `standard`)
 - `--json` — also write a JSON description (features + map) to a file
 - `--out` — also write the ASCII map to a file
+- `--svg` — also write a colored SVG map to a file
+- `--quiet` — do not print the map to stdout
+- `--force` — allow overwriting existing output files
 
-Example:
+Styles:
+
+- **standard** — moat, curtain wall with towers, gate with drawbridge, central keep
+- **concentric** — adds an inner curtain wall ring with its own towers and gate
+- **motte** — motte-and-bailey: an earthen mound topped by a round tower keep, no moat
+
+Examples:
 
 ```bash
 python castle.py --seed 7 --size 41
+python castle.py --seed 21 --style concentric --svg castle.svg --quiet
 ```
 
 ### Tests
