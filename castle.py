@@ -34,6 +34,8 @@ TILES = {
     "tree": "T",
     "banner": "*",
     "mound": "%",
+    "hall": "H",
+    "stable": "S",
 }
 
 SVG_COLORS = {
@@ -50,9 +52,11 @@ SVG_COLORS = {
     "tree": "#3f7d3f",
     "banner": "#d4b02a",
     "mound": "#a8926a",
+    "hall": "#c2a878",
+    "stable": "#8f7f5a",
 }
 
-STYLES = ("standard", "concentric", "motte")
+STYLES = ("standard", "concentric", "motte", "starfort")
 
 CELL = 10
 
@@ -70,6 +74,8 @@ TILE_HEIGHTS = {
     "keep": 2.4,
     "roof": 2.7,
     "banner": 3.0,
+    "hall": 1.0,
+    "stable": 0.7,
 }
 
 TILE_SHAPES = {"tree": "cone", "roof": "pyramid", "banner": "cone"}
@@ -122,12 +128,25 @@ class Castle:
         self._build_moat()
         self._build_curtain_wall()
         self._build_towers()
+        if self.style == "starfort":
+            self._build_bastions()
         self._build_gate()
         self._build_keep()
         if self.style == "concentric":
             self._build_inner_wall()
         self._build_courtyard()
         return self
+
+    def _build_bastions(self):
+        c = 4
+        w = self.size - 5
+        r = 2
+        for cx, cy in ((c, c), (c, w), (w, c), (w, w)):
+            for y in range(cy - r, cy + r + 1):
+                for x in range(cx - r, cx + r + 1):
+                    if abs(x - cx) + abs(y - cy) <= r:
+                        self._put(x, y, TILES["tower"])
+            self.features["towers"].append([cx, cy])
 
 
     def _build_moat(self):
@@ -212,6 +231,9 @@ class Castle:
 
     def _build_courtyard(self):
         mid = self.size // 2
+        self._place_on_ground(6, mid - 3, 9, mid - 1, TILES["hall"])
+        self._place_on_ground(self.size - 10, mid - 3, self.size - 7, mid - 1, TILES["stable"])
+        self._place_on_ground(6, mid + 3, 8, mid + 5, TILES["stable"])
         self._put(mid + self.rng.randint(-2, -1), mid + self.rng.randint(3, 5), TILES["well"])
         for _ in range(self.rng.randint(3, 6)):
             x = self.rng.randint(6, self.size - 7)
@@ -222,6 +244,12 @@ class Castle:
             for y in range(self.size // 2 + 4, self.size - 6):
                 if self.grid[y][x] == TILES["ground"]:
                     self._put(x, y, TILES["path"])
+
+    def _place_on_ground(self, x0, y0, x1, y1, tile):
+        for y in range(y0, y1 + 1):
+            for x in range(x0, x1 + 1):
+                if self.grid[y][x] == TILES["ground"]:
+                    self._put(x, y, tile)
 
     def render(self):
         return "\n".join("".join(row) for row in self.grid)

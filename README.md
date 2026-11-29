@@ -14,7 +14,7 @@ python castle.py [--seed SEED] [--size SIZE] [--style STYLE]
 
 - `--seed` — integer seed (default: 42); the same seed always produces the same castle
 - `--size` — odd grid size, 21–301 (default: 41)
-- `--style` — `standard`, `concentric`, or `motte` (default: `standard`)
+- `--style` — `standard`, `concentric`, `motte`, or `starfort` (default: `standard`)
 - `--json` — also write a JSON description (features + map) to a file
 - `--out` — also write the ASCII map to a file
 - `--svg` — also write a colored top-down SVG map to a file
@@ -28,6 +28,9 @@ Styles:
 - **standard** — moat, curtain wall with towers, gate with drawbridge, central keep
 - **concentric** — adds an inner curtain wall ring with its own towers and gate
 - **motte** — motte-and-bailey: an earthen mound topped by a round tower keep, no moat
+- **starfort** — curtain wall reinforced with diamond bastions at the four corners
+
+All styles place courtyard buildings (a great hall and stables) where space allows.
 
 Examples:
 
@@ -43,6 +46,11 @@ python castle.py --seed 7 --style motte --svg3d castle3d.svg \
 ```bash
 python -m unittest discover -s tests
 ```
+
+### CI
+
+GitHub Actions runs the test suite and a generator smoke test on every push and
+pull request (see [`.github/workflows/ci.yml`](.github/workflows/ci.yml)).
 
 ### Renders
 

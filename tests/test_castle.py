@@ -78,6 +78,22 @@ class TestCastle(unittest.TestCase):
         self.assertIn(castle.TILES["mound"], maps["motte"])
         self.assertIn(castle.TILES["keep"], maps["standard"])
 
+    def test_starfort_has_bastions(self):
+        standard = castle.Castle(41, 5, "standard").build()
+        starfort = castle.Castle(41, 5, "starfort").build()
+        self.assertGreater(
+            len(starfort.features["towers"]), len(standard.features["towers"])
+        )
+        self.assertIn([4, 4], starfort.features["towers"])
+        self.assertIn([36, 36], starfort.features["towers"])
+
+    def test_courtyard_buildings(self):
+        rendered = castle.Castle(41, 5, "standard").build().render()
+        self.assertIn(castle.TILES["hall"], rendered)
+        self.assertIn(castle.TILES["stable"], rendered)
+        motte = castle.Castle(41, 5, "motte").build().render()
+        self.assertIn(castle.TILES["hall"], motte)
+
     def test_svg_export(self):
         c = castle.Castle(31, 9, "concentric").build()
         svg = c.to_svg()
