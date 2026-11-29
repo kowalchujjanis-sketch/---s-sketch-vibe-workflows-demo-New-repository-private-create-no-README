@@ -97,6 +97,29 @@ class TestCastle(unittest.TestCase):
             self.assertIn("<svg", content)
             self.assertIn("</svg>", content)
 
+    def test_svg3d_export(self):
+        c = castle.Castle(31, 9, "standard").build()
+        svg = c.to_svg_3d("Test Label")
+        self.assertTrue(svg.startswith("<svg"))
+        self.assertTrue(svg.endswith("</svg>"))
+        self.assertGreater(svg.count("<polygon"), 500)
+        self.assertIn("Test Label", svg)
+        self.assertNotIn("<script", svg)
+
+    def test_svg3d_label_escaping(self):
+        c = castle.Castle(31, 9, "motte").build()
+        svg = c.to_svg_3d("<b>&amp;</b>")
+        self.assertIn("&lt;b&gt;&amp;amp;&lt;/b&gt;", svg)
+
+    def test_svg3d_cli(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "castle3d.svg")
+            with redirect_stdout(io.StringIO()):
+                rc = castle.main(["--seed", "4", "--svg3d", path, "--quiet"])
+            self.assertEqual(rc, 0)
+            with open(path, encoding="utf-8") as fh:
+                self.assertIn("<polygon", fh.read())
+
     def test_quiet_suppresses_stdout(self):
         buf = io.StringIO()
         with redirect_stdout(buf):

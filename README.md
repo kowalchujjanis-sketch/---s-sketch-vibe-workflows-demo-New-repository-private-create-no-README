@@ -17,7 +17,9 @@ python castle.py [--seed SEED] [--size SIZE] [--style STYLE]
 - `--style` — `standard`, `concentric`, or `motte` (default: `standard`)
 - `--json` — also write a JSON description (features + map) to a file
 - `--out` — also write the ASCII map to a file
-- `--svg` — also write a colored SVG map to a file
+- `--svg` — also write a colored top-down SVG map to a file
+- `--svg3d` — also write a 3D isometric SVG view to a file (walls, towers, and keep are extruded; trees render as cones, keep roofs as pyramids)
+- `--label` — caption text rendered under the 3D view (e.g., a location or address)
 - `--quiet` — do not print the map to stdout
 - `--force` — allow overwriting existing output files
 
@@ -32,6 +34,8 @@ Examples:
 ```bash
 python castle.py --seed 7 --size 41
 python castle.py --seed 21 --style concentric --svg castle.svg --quiet
+python castle.py --seed 7 --style motte --svg3d castle3d.svg \
+    --label "5613 Everitt Rd NW, Albuquerque, NM 87120"
 ```
 
 ### Tests

@@ -56,6 +56,31 @@ STYLES = ("standard", "concentric", "motte")
 
 CELL = 10
 
+TILE_HEIGHTS = {
+    "ground": 0.0,
+    "moat": 0.0,
+    "path": 0.1,
+    "drawbridge": 0.1,
+    "mound": 0.5,
+    "well": 0.4,
+    "wall": 1.4,
+    "gate": 1.4,
+    "tree": 1.1,
+    "tower": 2.2,
+    "keep": 2.4,
+    "roof": 2.7,
+    "banner": 3.0,
+}
+
+TILE_SHAPES = {"tree": "cone", "roof": "pyramid", "banner": "cone"}
+
+
+def _shade(hex_color, factor):
+    r = int(hex_color[1:3], 16)
+    g = int(hex_color[3:5], 16)
+    b = int(hex_color[5:7], 16)
+    return f"#{int(r * factor):02x}{int(g * factor):02x}{int(b * factor):02x}"
+
 
 
 class Castle:
@@ -220,6 +245,74 @@ class Castle:
         parts.append("</svg>")
         return "".join(parts)
 
+    def to_svg_3d(self, label=None):
+        reverse = {v: k for k, v in TILES.items()}
+        s = 16
+        ax = 0.866 * s
+        ay = 0.5 * s
+        hp = 0.9 * s
+        order = sorted(
+            ((x, y) for y in range(self.size) for x in range(self.size)),
+            key=lambda p: p[0] + p[1],
+        )
+        span = self.size * (ax + s)
+        height = self.size * ay * 2 + hp * 3.2
+        parts = [
+            f'<svg xmlns="http://www.w3.org/2000/svg" width="{int(span)}" '
+            f'height="{int(height) + 30}" viewBox="{-span / 2} 0 {span} {height + 30}">'
+        ]
+        for x, y in order:
+            name = reverse[self.grid[y][x]]
+            h = TILE_HEIGHTS[name]
+            color = SVG_COLORS[name]
+            cx = (x - y) * ax
+            cy = (x + y) * ay + s
+            if h == 0:
+                parts.append(
+                    f'<polygon points="{cx},{cy - ay} {cx + ax},{cy} {cx},{cy + ay} '
+                    f'{cx - ax},{cy}" fill="{color}"/>'
+                )
+                continue
+            parts.append(
+                f'<polygon points="{cx},{cy + ay} {cx + ax},{cy} '
+                f'{cx + ax},{cy + h * hp} {cx},{cy + ay + h * hp}" '
+                f'fill="{_shade(color, 0.78)}"/>'
+            )
+            parts.append(
+                f'<polygon points="{cx - ax},{cy} {cx},{cy + ay} '
+                f'{cx},{cy + ay + h * hp} {cx - ax},{cy + h * hp}" '
+                f'fill="{_shade(color, 0.6)}"/>'
+            )
+            ty = cy - h * hp
+            shape = TILE_SHAPES.get(name)
+            if shape == "cone":
+                parts.append(
+                    f'<polygon points="{cx},{ty - s} {cx + ax * 0.55},{ty} '
+                    f'{cx - ax * 0.55},{ty}" fill="{color}"/>'
+                )
+            elif shape == "pyramid":
+                parts.append(
+                    f'<polygon points="{cx},{ty - s * 0.8} {cx + ax},{ty} '
+                    f'{cx},{ty + ay} {cx - ax},{ty}" fill="{_shade(color, 1.05)}"/>'
+                )
+            else:
+                parts.append(
+                    f'<polygon points="{cx},{ty - ay} {cx + ax},{ty} {cx},{ty + ay} '
+                    f'{cx - ax},{ty}" fill="{color}"/>'
+                )
+        if label:
+            safe = (
+                label.replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+            )
+            parts.append(
+                f'<text x="0" y="{height + 20}" text-anchor="middle" '
+                f'font-family="sans-serif" font-size="16" fill="#333">{safe}</text>'
+            )
+        parts.append("</svg>")
+        return "".join(parts)
+
     def to_dict(self):
         return {
             "seed": self.seed,
@@ -255,6 +348,8 @@ def main(argv=None):
     parser.add_argument("--json", help="write a JSON description to this file")
     parser.add_argument("--out", help="write the ASCII map to this file")
     parser.add_argument("--svg", help="write a colored SVG map to this file")
+    parser.add_argument("--svg3d", help="write a 3D isometric SVG view to this file")
+    parser.add_argument("--label", help="caption text shown under the 3D view")
     parser.add_argument(
         "--style", choices=STYLES, default="standard",
         help="castle style (default: standard)"
@@ -280,6 +375,8 @@ def main(argv=None):
             _write_file(args.json, json.dumps(castle.to_dict(), indent=2) + "\n", args.force)
         if args.svg:
             _write_file(args.svg, castle.to_svg(), args.force)
+        if args.svg3d:
+            _write_file(args.svg3d, castle.to_svg_3d(args.label), args.force)
     except (FileExistsError, OSError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
