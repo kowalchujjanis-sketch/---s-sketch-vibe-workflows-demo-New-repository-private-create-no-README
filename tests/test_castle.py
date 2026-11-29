@@ -1,4 +1,6 @@
 import io
+import os
+import tempfile
 import unittest
 from contextlib import redirect_stdout
 
@@ -21,6 +23,46 @@ class TestCastle(unittest.TestCase):
             castle.Castle(20, 1)
         with self.assertRaises(ValueError):
             castle.Castle(22, 1)
+        with self.assertRaises(ValueError):
+            castle.Castle(401, 1)
+
+    def test_seed_validation(self):
+        with self.assertRaises(ValueError):
+            castle.Castle(31, -1)
+        with self.assertRaises(ValueError):
+            castle.Castle(31, 2**32)
+
+    def test_put_bounds_check(self):
+        c = castle.Castle(31, 1)
+        with self.assertRaises(ValueError):
+            c._put(31, 0, "x")
+        with self.assertRaises(ValueError):
+            c._put(0, -1, "x")
+        c._put(0, 0, "x")
+        self.assertEqual(c.grid[0][0], "x")
+
+    def test_write_refuses_overwrite(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "map.txt")
+            with open(path, "w", encoding="utf-8") as fh:
+                fh.write("original")
+            buf = io.StringIO()
+            with redirect_stdout(buf):
+                rc = castle.main(["--seed", "1", "--out", path])
+            self.assertEqual(rc, 1)
+            with open(path, encoding="utf-8") as fh:
+                self.assertEqual(fh.read(), "original")
+            with redirect_stdout(io.StringIO()):
+                rc = castle.main(["--seed", "1", "--out", path, "--force"])
+            self.assertEqual(rc, 0)
+            with open(path, encoding="utf-8") as fh:
+                self.assertNotEqual(fh.read(), "original")
+
+    def test_write_bad_directory(self):
+        buf = io.StringIO()
+        with redirect_stdout(buf):
+            rc = castle.main(["--seed", "1", "--out", "/nonexistent-dir/map.txt"])
+        self.assertEqual(rc, 1)
 
     def test_structure(self):
         c = castle.Castle(31, 7).build()

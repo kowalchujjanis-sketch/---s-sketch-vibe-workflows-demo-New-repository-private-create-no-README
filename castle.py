@@ -6,12 +6,19 @@ a gate with drawbridge, a moat, a central keep, and courtyard structures.
 
 Usage:
     python castle.py [--seed SEED] [--size SIZE] [--json FILE] [--out FILE]
+                      [--force]
 """
 
 import argparse
 import json
+import os
 import random
 import sys
+import tempfile
+
+MIN_SIZE = 21
+MAX_SIZE = 301
+MAX_SEED = 2**32 - 1
 
 TILES = {
     "ground": ".",
@@ -31,8 +38,12 @@ TILES = {
 
 class Castle:
     def __init__(self, size, seed):
-        if size < 21 or size % 2 == 0:
-            raise ValueError("size must be an odd number >= 21")
+        if size < MIN_SIZE or size > MAX_SIZE or size % 2 == 0:
+            raise ValueError(
+                f"size must be an odd number between {MIN_SIZE} and {MAX_SIZE}"
+            )
+        if seed < 0 or seed > MAX_SEED:
+            raise ValueError(f"seed must be between 0 and {MAX_SEED}")
         self.size = size
         self.seed = seed
         self.rng = random.Random(seed)
@@ -40,6 +51,8 @@ class Castle:
         self.features = {"towers": [], "keep": None, "gate": None}
 
     def _put(self, x, y, tile):
+        if not (0 <= x < self.size and 0 <= y < self.size):
+            raise ValueError(f"tile ({x}, {y}) outside {self.size}x{self.size} grid")
         self.grid[y][x] = tile
 
     def _rect(self, x0, y0, x1, y1, tile, filled=False):
@@ -136,12 +149,32 @@ class Castle:
         }
 
 
+def _write_file(path, data, force):
+    if os.path.exists(path) and not force:
+        raise FileExistsError(f"refusing to overwrite existing file: {path}")
+    directory = os.path.dirname(os.path.abspath(path))
+    fd, tmp_path = tempfile.mkstemp(dir=directory, prefix=".castle-")
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8") as fh:
+            fh.write(data)
+        os.replace(tmp_path, path)
+    except BaseException:
+        try:
+            os.unlink(tmp_path)
+        except OSError:
+            pass
+        raise
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description="Procedural castle generator")
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--size", type=int, default=41)
     parser.add_argument("--json", help="write a JSON description to this file")
     parser.add_argument("--out", help="write the ASCII map to this file")
+    parser.add_argument(
+        "--force", action="store_true", help="allow overwriting existing output files"
+    )
     args = parser.parse_args(argv)
 
     try:
@@ -150,14 +183,16 @@ def main(argv=None):
         parser.error(str(exc))
 
     rendered = castle.render()
-    if args.out:
-        with open(args.out, "w", encoding="utf-8") as fh:
-            fh.write(rendered + "\n")
-    if args.json:
-        with open(args.json, "w", encoding="utf-8") as fh:
-            json.dump(castle.to_dict(), fh, indent=2)
-            fh.write("\n")
+    try:
+        if args.out:
+            _write_file(args.out, rendered + "\n", args.force)
+        if args.json:
+            _write_file(args.json, json.dumps(castle.to_dict(), indent=2) + "\n", args.force)
+    except (FileExistsError, OSError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 1
     print(rendered)
+    return 0
 
 
 if __name__ == "__main__":
