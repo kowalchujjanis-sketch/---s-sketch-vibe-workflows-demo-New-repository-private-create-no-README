@@ -43,7 +43,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const body = encodeURIComponent(
       `Name: ${name}\nEmail: ${email}\nBusiness: ${business}\n\n${message}`
     );
-    window.location.href = `mailto:hello@fullstarsreview.com?subject=${subject}&body=${body}`;
+    window.location.href = `mailto:kowalchujjanis@gmail.com?subject=${subject}&body=${body}`;
     status.textContent = "Opening your email app… Thank you!";
     status.className = "form-status ok";
     form.reset();
