@@ -28,6 +28,6 @@ Then visit http://localhost:8000.
 
 ## Customize
 
-- Contact email: update `hello@fullstarsreview.com` in `index.html` and `script.js`.
+- Contact email: `kowalchujjanis@gmail.com` (used by the contact form in `index.html` and `script.js`).
 - Colors: edit the CSS variables at the top of `styles.css`.
 - Replace the demo panorama in `index.html` with an embedded Google Street View or Matterport iframe once a real tour exists.
